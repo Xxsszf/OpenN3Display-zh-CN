@@ -1,14 +1,14 @@
 # OpenN3Display-zh-CN
 
-让 DJI Goggles N3 的模拟图传菜单显示简体中文。基于 [OpenN3Display v0.7.0](https://github.com/nitinbngowda/OpenN3Display/tree/v0.7.0) 的独立社区改版，适配记录来自固件 `01.00.0900` 的一台 N3。
+Windows 客户端和 DJI Goggles N3 眼镜内的模拟图传菜单均支持简体中文。基于 [OpenN3Display v0.7.0](https://github.com/nitinbngowda/OpenN3Display/tree/v0.7.0) 的独立社区改版，适配记录来自固件 `01.00.0900` 的一台 N3。
 
-## [下载 Windows x64 中文便携包 · 约 73 MiB](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.1/OpenN3Display-0.7.0-zh-CN.1-Windows-x64.zip)
+## [下载 Windows x64 中文便携包 · 约 72 MiB](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.2/OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip)
 
-**完整解压 ZIP → 打开 `OpenN3Display.exe` → 在 Analog 页按原版向导安装或更新。** 无需另下英文版、安装 Python 或自行编译。请保留同目录下的 `_internal` 等文件夹。
+**完整解压 ZIP → 打开 `OpenN3Display.exe` → 在“模拟图传”页按原版向导安装或更新。** 无需另下英文版、安装 Python 或自行编译。请保留同目录下的 `_internal` 等文件夹。
 
-电脑界面仍显示英文和版本号 0.7.0。在眼镜的 **设置 → Analog** 里按摇杆中键，查看中文菜单。
+**眼镜菜单已经是中文？** 关闭旧客户端，把新版解压到新目录并直接运行即可。无需重新安装眼镜组件。电脑窗口标题会显示 `OpenN3Display v0.7.0 · 简体中文`，眼镜入口仍为 **设置 → Analog**。
 
-[发行说明与校验值](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.1) · **[中文安装与回退教程](docs/INSTALL.md)** · [实测过程](docs/TESTING.md) · [中文词表](src/n3_ui_zh.h) · [上游项目](https://github.com/nitinbngowda/OpenN3Display)
+[发行说明与校验值](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.2) · **[中文安装与回退教程](docs/INSTALL.md)** · [实测过程](docs/TESTING.md) · [电脑端词表](desktop/zh_cn.py) · [眼镜端词表](src/n3_ui_zh.h) · [上游项目](https://github.com/nitinbngowda/OpenN3Display)
 
 > [!IMPORTANT]
 > **开机注意事项 · 每次拔线开机，等画面闪黑后再进设置**
@@ -18,6 +18,12 @@
 > - **带线开机可能导致 Persistent Root 未生效。** 若入口一直不出现，先拔线完整关机再开机。单次没看到入口不能证明 Root 已被卸载。
 > - **本机恢复记录。** 本机曾在 Root 失效后卸载后装的 OpenN3Display 组件（含 Persistent Root），重新安装并拔线重启后恢复。仅指这套软件的附加组件。请先备份设置和录像，确认没有安装任务未完成，切勿清空存储卡或删除 DJI 系统文件。
 
+## 界面预览
+
+![Windows 中文客户端，模拟图传、串流、设备和日志四个页面入口](docs/images/desktop.png)
+
+*中文版 Windows 客户端窗口截图，缩放 150%。设备连接、电量和频道由离线测试提供。*
+
 ![N3 眼镜真机录像第 57 秒。F4 5800 MHz，左侧显示频道、录像、搜频道、画幅、状态栏、设置和退出。](docs/images/analog.png)
 
 *眼镜端 DVR 原帧，1920 × 1080。左侧是中文菜单，底部是接收状态。画面上的飞控 OSD 由视频源提供。*
@@ -26,16 +32,17 @@
 
 | 位置 | 变化 |
 | --- | --- |
+| Windows 客户端 | 模拟图传、串流、设备、日志四个页面，以及安装向导、更新提示和确认对话框 |
 | 眼镜内 Analog | 频道搜索、录像、画面、滤镜、天线、带宽、部分状态和错误提示 |
 | 字体 | 内置 Noto Sans SC 字形子集，英文和数字沿用上游字体 |
-| 其它界面 | Windows 客户端、DJI 设置中的 Analog 入口、飞控 OSD 保持原样 |
+| 保留原文 | DJI 设置中的 Analog 入口、飞控 OSD、设备返回的诊断内容、原始日志、命令行及第三方工具界面 |
 
-便携包保留上游 Windows 程序、安装流程、串流和接收组件。安装资源中的菜单渲染器已换成中文版本，随附对应源码、字体许可和更新后的校验清单。原始录像、个人配置和设备备份均未打包。
+本次仅改动 Windows 客户端的文字显示与字体。按钮动作、配置值、设备通信、安装流程均沿用上游实现。眼镜安装资源与 `v0.7.0-zh-CN.1` 完全相同。便携包附有对应源码、字体许可和更新后的校验清单。原始录像、个人配置和设备备份均未打包。
 
-**版本提醒**　客户端的更新来源仍指向上游。接受上游更新或用英文包重新部署，可能使眼镜恢复英文。汉化包版本请查看[本项目 Releases](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases)。GitHub 自动生成的 Source code 压缩包只适合开发。
+**版本提醒**　客户端的更新来源仍指向上游。使用内置更新可能把电脑端换回英文版。此后再次部署，眼镜菜单也可能恢复英文。汉化包版本请查看[本项目 Releases](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases)。GitHub 自动生成的 Source code 压缩包只适合开发。
 
 ## 开发与许可
 
-翻译在显示时查表，内部选项保持上游值。修改词条时检查 [glyphs.txt](glyphs.txt) 是否包含新字。现成的字形头文件足以构建。若要重新生成，需在仓库根目录准备 NotoSansSC.ttf，检查上游字体生成器和 [适配脚本](make-zh-font.ps1)，在支持 WPF 的 Windows PowerShell 中运行后检查输出。重新编译的二进制会改变，发布前应单独审查和验证新版本。
+[构建中文客户端](docs/INSTALL.md#构建-windows-中文客户端)。电脑端通过 [界面适配脚本](desktop/overlay.py) 在控件绘制时查表翻译，保留原有操作标识。修改眼镜端词条时检查 [glyphs.txt](glyphs.txt) 是否包含新字。现成的字形头文件足以构建。若要重新生成，需在仓库根目录准备 NotoSansSC.ttf，检查上游字体生成器和 [适配脚本](make-zh-font.ps1)，在支持 WPF 的 Windows PowerShell 中运行后检查输出。重新编译的二进制会改变，发布前应单独审查和验证新版本。
 
 代码沿用 [GPL-3.0-or-later](LICENSE)，保留上游版权和许可声明。字体许可见 [Noto Sans SC](LICENSE-NotoSansSC.txt) 和 [Barlow](LICENSE-Barlow.txt)。感谢 nitinbngowda 和上游贡献者。本项目与 DJI 及原作者没有官方隶属关系。
