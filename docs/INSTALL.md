@@ -6,23 +6,23 @@
 > **开机注意事项 · 每次拔线开机，等画面闪黑后再进设置**
 >
 > - **安装过程中不要拔线。** 向导确认完成后，安全弹出已挂载的存储卡。此后每次开机前都请拔掉 USB 数据线和充电线，用眼镜电池开机。
-> - **开机后先等约 15 秒。** 本机画面会短暂闪黑一次。等画面恢复，再打开 **设置 → Analog**。过早进入设置可能看不到入口，请退出设置后再进。具体等待时间因设备而异。
+> - **开机后先等约 15 秒。** 本机画面会短暂闪黑一次。等画面恢复，再打开 **设置 → 模拟图传**。过早进入设置可能看不到入口，请退出设置后再进。具体等待时间因设备而异。
 > - **带线开机可能导致 Persistent Root 未生效。** 若入口一直不出现，先拔线完整关机再开机。单次没看到入口不能证明 Root 已被卸载。
 > - **本机恢复记录。** 本机曾在 Root 失效后卸载后装的 OpenN3Display 组件（含 Persistent Root），重新安装并拔线重启后恢复。仅指这套软件的附加组件。请先备份设置和录像，确认没有安装任务未完成，切勿清空存储卡或删除 DJI 系统文件。
 
 ## 1. 下载与解压
 
-如果眼镜内已经是中文，只需等当前任务结束，退出旧客户端，完整解压新版并运行。检查标题栏是否显示 **简体中文**，顶部是否有 **模拟图传、串流、设备、日志**。这一步无需连接眼镜，也无需对眼镜执行重新安装。
+**从旧版升级**　如果眼镜的设置页仍显示 Analog，请用新版客户端按向导更新眼镜组件。若已显示“设置 → 模拟图传”且启动菜单正常，无需重复安装。
 
-1. 从 [v0.7.0-zh-CN.2 发行页](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.2) 的 **Assets** 获取 [OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.2/OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip)。选择 Windows x64 便携包。文件名为 Source code 的两个压缩包仅供开发使用。
+1. 从 [v0.7.0-zh-CN.3 发行页](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.3) 的 **Assets** 获取 [OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.3/OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip)。选择 Windows x64 便携包。文件名为 Source code 的两个压缩包仅供开发使用。
 2. 在新目录完整解压，例如 `C:\N3\Chinese`。进入解压得到的 `OpenN3Display` 文件夹，确认能看到 `OpenN3Display.exe`、`_internal`、`bin` 和 `source`。不要混合覆盖英文版目录。
 3. 本包已包含中文 Windows 客户端和眼镜端中文资源，日常使用无需下载原版、Python 或 NDK。可选校验如下，在下载目录打开 PowerShell 执行。
 
 ```powershell
-Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip" -Algorithm SHA256
+Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip" -Algorithm SHA256
 ```
 
-对照 [SHA-256 文件](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.2/OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip.sha256)，结果应为 `d92c82d3962042d5712edba6208db9ec6aa0df3210f5218b51830336f1550e2b`。不一致时停止使用该副本，重新下载。
+对照 [SHA-256 文件](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.3/OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip.sha256)，结果应为 `97d88e697bd1abf0087b59b914c48e7fc9ec5e0415be73ba17b7aca1d9c6ccef`。不一致时停止使用该副本，重新下载。
 
 ## 2. 按原版向导安装或更新
 
@@ -32,7 +32,7 @@ Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip" -Algorithm SHA256
 | --- | --- |
 | 首次安装 | 确认原版向导列出的检查和改动，使用 **安装模拟图传**。不必先装一遍英文版。 |
 | 已经安装英文版 | 若向导显示 **更新模拟图传**，点击 **立即更新**。相同版本号也可能因资源不同而提示更新。无需先卸载。 |
-| 当前已是中文 | 直接验收即可。无需为了切换语言再次点击 **重新安装**。 |
+| 眼镜内已是中文 | 请同时检查原生设置入口。入口仍为 Analog 时，按新版向导更新。 |
 | 只有 **启动模拟图传** 或提示已是最新版 | 先核对启动目录和眼镜实际语言。**启动模拟图传** 用于启动会话，不会重新安装菜单。 |
 | 提示 **修复模拟图传**、安装中断、版本更高或设备不兼容 | 暂停操作，在 **日志** 页选择 **保存报告**。检查提示原因与[上游说明](https://github.com/nitinbngowda/OpenN3Display/tree/v0.7.0)，不要强制降级或连续重装。 |
 
@@ -41,7 +41,7 @@ Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip" -Algorithm SHA256
 ## 3. 冷启动验收
 
 1. 确认没有安装或录像任务。若 Windows 挂载了存储卡，先安全弹出。拔掉所有 USB 和充电线，关机再开机。等约 15 秒，画面闪黑并恢复后再进入设置。
-2. 从眼镜的 **设置 → Analog** 进入。按摇杆中键，检查“频道、录像、搜频道、画幅、状态栏、设置、退出”。上下移动高亮，进入设置再返回。长按返回可退出 Analog。
+2. 从眼镜的 **设置 → 模拟图传** 进入。按摇杆中键，检查“频道、录像、搜频道、画幅、状态栏、设置、退出”。上下移动高亮，进入设置再返回。长按返回可退出 Analog。
 3. 使用已知可正常工作的图传源做地面检查。测试录像时先确认眼镜识别卡，录制短片、停止并在相册回放。检查中文提示、画面与按键分别是否正常。
 4. 再关机重开一次，检查无需电脑即可进入中文菜单。用电脑端的 **启动模拟图传** 跑通只说明当前会话可用。
 
@@ -51,7 +51,7 @@ Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.2-Windows-x64.zip" -Algorithm SHA256
 | --- | --- |
 | Windows 是英文 | 检查窗口标题是否有“简体中文”。退出旧程序，从新版目录运行，避免使用旧快捷方式。原始日志、命令行、设备返回信息以及第三方工具仍可能是英文。 |
 | 原版客户端报资源不同 | 核对打开的目录。用中文包复核，不要用英文包反复修复。 |
-| 没有 Analog 入口 | 先退出设置等候加载，再进设置。若仍无入口，按上方注意事项检查是否带线开机。记录客户端状态和日志，区分启动未生效与文件缺失。 |
+| 没有模拟图传入口 | 先退出设置等候加载，再进设置。若仍无入口，按上方注意事项检查是否带线开机。记录客户端状态和日志，区分启动未生效与文件缺失。 |
 | 正在加载菜单，之后只剩录像 | 可能是方向输入未就绪。记录是否能确认、返回和上下移动。无摇杆页面按确认可能触发录像。 |
 | 插卡却报无卡 | 看 Windows 是否正占用卡。停止操作、安全弹出、断开 USB 后重启眼镜，再独立检查。勿直接格式化。 |
 | 切换超时或回退未完成 | 保持供电，保存日志，用上游恢复流程核实中断标记和组件状态。未确认恢复完成前勿重启或连续重装。 |
@@ -100,3 +100,13 @@ $python = ".\.venv\Scripts\python.exe"
 ```
 
 本版使用 PyInstaller 6.22.3。构建脚本先校验输入目录及两个可执行文件，再对 v0.7.0 的界面源码应用翻译并重建 Windows 程序。它核对模块和运行库，更新 `FILES.sha256`。构建成功后，打开目录中的 `OpenN3Display.exe` 检查标题和四个中文页面。不要单独分发 EXE。
+
+### 构建 .3 原生菜单包
+
+上面的步骤构建到电脑端汉化。复现本次增量时，请将 [zh-CN.2 正式包](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.2) 全新解压到 C:\N3\CN2。脚本核对基线清单，需要使用该发行包。第三个参数指定尚不存在的输出目录。
+
+~~~powershell
+py -3.12 -B .\build_native_zh.py "C:\N3\CN2\OpenN3Display" "C:\N3\android-ndk-r26b\toolchains\llvm\prebuilt\windows-x86_64\bin" "C:\N3\CN3"
+~~~
+
+验证时打开眼镜设置，检查“模拟图传”、启动按钮及频道列表。若固件缺少所需的 UTF-8 接口，菜单会回退到英文。
