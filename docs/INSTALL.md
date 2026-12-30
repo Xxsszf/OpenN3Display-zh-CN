@@ -14,15 +14,15 @@
 
 **从旧版升级**　如果眼镜的设置页仍显示 Analog，请用新版客户端按向导更新眼镜组件。若已显示“设置 → 模拟图传”且启动菜单正常，无需重复安装。
 
-1. 从 [v0.7.0-zh-CN.3 发行页](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.3) 的 **Assets** 获取 [OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.3/OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip)。选择 Windows x64 便携包。文件名为 Source code 的两个压缩包仅供开发使用。
+1. 从 [v0.7.0-zh-CN.4 发行页](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.4) 的 **Assets** 获取 [OpenN3Display-0.7.0-zh-CN.4-Windows-x64.zip](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.4/OpenN3Display-0.7.0-zh-CN.4-Windows-x64.zip)。选择 Windows x64 便携包。文件名为 Source code 的两个压缩包仅供开发使用。
 2. 在新目录完整解压，例如 `C:\N3\Chinese`。进入解压得到的 `OpenN3Display` 文件夹，确认能看到 `OpenN3Display.exe`、`_internal`、`bin` 和 `source`。不要混合覆盖英文版目录。
 3. 本包已包含中文 Windows 客户端和眼镜端中文资源，日常使用无需下载原版、Python 或 NDK。可选校验如下，在下载目录打开 PowerShell 执行。
 
 ```powershell
-Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip" -Algorithm SHA256
+Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.4-Windows-x64.zip" -Algorithm SHA256
 ```
 
-对照 [SHA-256 文件](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.3/OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip.sha256)，结果应为 `97d88e697bd1abf0087b59b914c48e7fc9ec5e0415be73ba17b7aca1d9c6ccef`。不一致时停止使用该副本，重新下载。
+对照 [SHA-256 文件](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.4/OpenN3Display-0.7.0-zh-CN.4-Windows-x64.zip.sha256)，结果应为 `32c5f090aac4756506a70115c879042656de91a8f9bc9b17b091c3e495b5ae47`。不一致时停止使用该副本，重新下载。
 
 ## 2. 按原版向导安装或更新
 
@@ -32,7 +32,7 @@ Get-FileHash ".\OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip" -Algorithm SHA256
 | --- | --- |
 | 首次安装 | 确认原版向导列出的检查和改动，使用 **安装模拟图传**。不必先装一遍英文版。 |
 | 已经安装英文版 | 若向导显示 **更新模拟图传**，点击 **立即更新**。相同版本号也可能因资源不同而提示更新。无需先卸载。 |
-| 眼镜内已是中文 | 请同时检查原生设置入口。入口仍为 Analog 时，按新版向导更新。 |
+| 已安装旧版中文 | 如需录屏和曲目功能，按 .4 新版向导更新。已装本次本地功能版则无需重复安装。 |
 | 只有 **启动模拟图传** 或提示已是最新版 | 先核对启动目录和眼镜实际语言。**启动模拟图传** 用于启动会话，不会重新安装菜单。 |
 | 提示 **修复模拟图传**、安装中断、版本更高或设备不兼容 | 暂停操作，在 **日志** 页选择 **保存报告**。检查提示原因与[上游说明](https://github.com/nitinbngowda/OpenN3Display/tree/v0.7.0)，不要强制降级或连续重装。 |
 
@@ -101,7 +101,7 @@ $python = ".\.venv\Scripts\python.exe"
 
 本版使用 PyInstaller 6.22.3。构建脚本先校验输入目录及两个可执行文件，再对 v0.7.0 的界面源码应用翻译并重建 Windows 程序。它核对模块和运行库，更新 `FILES.sha256`。构建成功后，打开目录中的 `OpenN3Display.exe` 检查标题和四个中文页面。不要单独分发 EXE。
 
-### 构建 .3 原生菜单包
+### 构建 .3 原生菜单包（历史步骤）
 
 上面的步骤构建到电脑端汉化。复现本次增量时，请将 [zh-CN.2 正式包](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.2) 全新解压到 C:\N3\CN2。脚本核对基线清单，需要使用该发行包。第三个参数指定尚不存在的输出目录。
 
@@ -110,3 +110,8 @@ py -3.12 -B .\build_native_zh.py "C:\N3\CN2\OpenN3Display" "C:\N3\android-ndk-r2
 ~~~
 
 验证时打开眼镜设置，检查“模拟图传”、启动按钮及频道列表。若固件缺少所需的 UTF-8 接口，菜单会回退到英文。
+
+
+## 构建当前 .4 版
+
+上方为历史构建步骤。当前录屏和曲目版使用 .3 为基线，执行 build_features.py。详见 [功能说明和构建命令](FEATURES.md)。

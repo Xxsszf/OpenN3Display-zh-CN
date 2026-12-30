@@ -2,13 +2,13 @@
 
 Windows 客户端和 DJI Goggles N3 眼镜内的模拟图传菜单均支持简体中文。基于 [OpenN3Display v0.7.0](https://github.com/nitinbngowda/OpenN3Display/tree/v0.7.0) 的独立社区改版，适配记录来自固件 `01.00.0900` 的一台 N3。
 
-## [下载 Windows x64 中文便携包 · 约 73 MiB](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.3/OpenN3Display-0.7.0-zh-CN.3-Windows-x64.zip)
+## [下载 Windows x64 中文便携包 · 约 73 MiB](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/download/v0.7.0-zh-CN.4/OpenN3Display-0.7.0-zh-CN.4-Windows-x64.zip)
 
 **完整解压 ZIP → 打开 `OpenN3Display.exe` → 在“模拟图传”页按原版向导安装或更新。** 无需另下英文版、安装 Python 或自行编译。请保留同目录下的 `_internal` 等文件夹。
 
-**从旧版升级**　如果眼镜的设置页仍显示 Analog，请用新版客户端按向导更新眼镜组件。若已显示“设置 → 模拟图传”且启动菜单正常，无需重复安装。
+**从旧版升级**　请使用 .4 完整便携包，按原向导更新眼镜组件。若你已安装本次本地录屏与曲目版，无需为公开发布重复安装。
 
-[发行说明与校验值](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.3) · **[中文安装与回退教程](docs/INSTALL.md)** · [实测过程](docs/TESTING.md) · [电脑端词表](desktop/zh_cn.py) · [眼镜端词表](src/n3_ui_zh.h) · [上游项目](https://github.com/nitinbngowda/OpenN3Display)
+[发行说明与校验值](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases/tag/v0.7.0-zh-CN.4) · **[中文安装与回退教程](docs/INSTALL.md)** · [实测过程](docs/TESTING.md) · [电脑端词表](desktop/zh_cn.py) · [眼镜端词表](src/n3_ui_zh.h) · [上游项目](https://github.com/nitinbngowda/OpenN3Display)
 
 > [!IMPORTANT]
 > **开机注意事项 · 每次拔线开机，等画面闪黑后再进设置**
@@ -28,6 +28,10 @@ Windows 客户端和 DJI Goggles N3 眼镜内的模拟图传菜单均支持简�
 
 *眼镜端 DVR 原帧，1920 × 1080。左侧是中文菜单，底部是接收状态。画面上的飞控 OSD 由视频源提供。*
 
+## 菜单录屏与播放曲目
+
+新增「设置 → 开始录屏」和「设置 → 播放曲目」。菜单画面保存为无声 H.264 MP4，右下角红点指示录制。曲目由眼镜蜂鸣器播放。[操作、限制、源码构建和回退](docs/FEATURES.md)。
+
 ## 汉化范围
 
 | 位置 | 变化 |
@@ -38,7 +42,7 @@ Windows 客户端和 DJI Goggles N3 眼镜内的模拟图传菜单均支持简�
 | 字体 | 内置 Noto Sans SC 字形子集，英文和数字沿用上游字体 |
 | 保留原文 | 飞控 OSD、设备返回的诊断内容、原始日志、命令行及第三方工具界面 |
 
-本次更新原生菜单组件及对应校验文件。Windows 客户端、图传渲染器和安装流程均沿用上一版。见[启动菜单源码](src/mod_n3_menu.c)。
+本次增加菜单录屏和曲目播放，更新原生菜单组件、监督脚本、启动脚本及校验文件。Windows 客户端、图传渲染器和安装向导沿用上一版。见[启动菜单源码](src/mod_n3_menu.c)。
 
 **版本提醒**　客户端的更新来源仍指向上游。使用内置更新可能把电脑端换回英文版。此后再次部署，眼镜菜单也可能恢复英文。汉化包版本请查看[本项目 Releases](https://github.com/Xxsszf/OpenN3Display-zh-CN/releases)。GitHub 自动生成的 Source code 压缩包只适合开发。
 
@@ -47,3 +51,5 @@ Windows 客户端和 DJI Goggles N3 眼镜内的模拟图传菜单均支持简�
 [构建中文客户端](docs/INSTALL.md#构建-windows-中文客户端)。电脑端通过 [界面适配脚本](desktop/overlay.py) 在控件绘制时查表翻译，保留原有操作标识。修改眼镜端词条时检查 [glyphs.txt](glyphs.txt) 是否包含新字。现成的字形头文件足以构建。若要重新生成，需在仓库根目录准备 NotoSansSC.ttf，检查上游字体生成器和 [适配脚本](make-zh-font.ps1)，在支持 WPF 的 Windows PowerShell 中运行后检查输出。重新编译的二进制会改变，发布前应单独审查和验证新版本。
 
 代码沿用 [GPL-3.0-or-later](LICENSE)，保留上游版权和许可声明。字体许可见 [Noto Sans SC](LICENSE-NotoSansSC.txt) 和 [Barlow](LICENSE-Barlow.txt)。感谢 nitinbngowda 和上游贡献者。本项目与 DJI 及原作者没有官方隶属关系。
+
+曲目来源与版权范围另见 [功能说明](docs/FEATURES.md#播放曲目)，原作品旋律的权利不包含在代码 GPL 授权内。
