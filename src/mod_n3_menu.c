@@ -12445,17 +12445,296 @@ static void toggle_screen_record(void *obj,void *sender){
 
 
 #define MUSIC_MENU 0x440
+#define MUSIC_ACTION_COUNT 11
 static const char *music_text(int i) {
-    static const char *const zh[] = {"播放曲目","Pirates - 主旋律","Pirates - 低音版","起飞","夜航","停止播放"};
-    static const char *const en[] = {"Music","Pirate - Theme","Pirate - Bass","Takeoff","Night Flight","Stop"};
+    static const char *const zh[] = {"播放曲目", "Never Gonna Give You Up", "Pirates - 主旋律", "Pirates - 低音版", "起飞", "夜航", "日光", "风起", "小雨", "远行", "星空", "回航"};
+    static const char *const en[] = {"Music", "Never Gonna Give You Up", "Pirate - Theme", "Pirate - Bass", "Takeoff", "Night Flight", "Daylight", "Rising Wind", "Light Rain", "Far From Home", "Starry Sky", "Homebound"};
     return menu_utf8 ? zh[i] : en[i];
 }
-static void music_1(void *obj, void *sender) { (void)obj; (void)sender; write_trigger("music 1\n"); }
-static void music_2(void *obj, void *sender) { (void)obj; (void)sender; write_trigger("music 2\n"); }
-static void music_3(void *obj, void *sender) { (void)obj; (void)sender; write_trigger("music 3\n"); }
-static void music_4(void *obj, void *sender) { (void)obj; (void)sender; write_trigger("music 4\n"); }
-static void music_5(void *obj, void *sender) { (void)obj; (void)sender; write_trigger("music 0\n"); }
-static void (*const music_actions[])(void *, void *) = {music_1,music_2,music_3,music_4,music_5};
+#define MUSIC_CALLBACK(n) \
+    static void music_##n(void *obj, void *sender) { \
+        (void)obj; (void)sender; write_trigger("music " #n "\n"); \
+    }
+    MUSIC_CALLBACK(1)
+    MUSIC_CALLBACK(2)
+    MUSIC_CALLBACK(3)
+    MUSIC_CALLBACK(4)
+    MUSIC_CALLBACK(5)
+    MUSIC_CALLBACK(6)
+    MUSIC_CALLBACK(7)
+    MUSIC_CALLBACK(8)
+    MUSIC_CALLBACK(9)
+    MUSIC_CALLBACK(10)
+    MUSIC_CALLBACK(11)
+#undef MUSIC_CALLBACK
+static void (*const music_actions[])(void *, void *) = {music_11, music_1, music_2, music_3, music_4, music_5, music_6, music_7, music_8, music_9, music_10};
+
+#define ID_N3_MUTE 0x470
+#define PATH_N3_MUTE "/data/local/tmp/odji/n3_user_mute"
+
+/* N3 01.00.0900: only filter the confirmed button sound. The native audio
+ * device still receives all other playback requests, including warnings. */
+typedef void *(*n3_audio_play_t)(void *, void *, int, int, int);
+static n3_audio_play_t native_audio_play;
+static int (*mute_string_length)(void *);
+static uint16_t (*mute_string_character)(void *, int);
+static int logged_muted_key;
+
+static int user_muted(void)
+{
+    return access(PATH_N3_MUTE, F_OK) == 0;
+}
+
+/* Match the supervisor's current ticket to its per-request activity marker. */
+static int custom_track_active(void)
+{
+    const char token_path[] = "/data/local/tmp/odji/music.token";
+    char ticket[40];
+    int fd = open(token_path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0) return 0;
+    ssize_t size = read(fd, ticket, sizeof(ticket) - 1);
+    close(fd);
+    if (size < 4 || ticket[size - 1] != '\n') return 0;
+    ticket[--size] = '\0';
+    int dot = -1;
+    for (int i = 0; i < size; ++i) {
+        if (ticket[i] == '.' && dot == -1) dot = i;
+        else if (ticket[i] < '0' || ticket[i] > '9') return 0;
+    }
+    if (dot < 1 || dot == size - 1) return 0;
+    char path[96];
+    snprintf(path, sizeof(path), "/data/local/tmp/odji/music.active.%s", ticket);
+    return access(path, F_OK) == 0;
+}
+
+static int button_audio_source(void *source)
+{
+    static const char button_file[] = "2-ButtonAndSelectBox.wav";
+    if (!source) return 0;
+    int length = mute_string_length(source);
+    int offset = length - (int)(sizeof(button_file) - 1);
+    if (offset < 0) return 0;
+    if (offset > 0 && mute_string_character(source, offset - 1) != '/') return 0;
+    for (size_t i = 0; i < sizeof(button_file) - 1; ++i) {
+        if (mute_string_character(source, offset + (int)i) != (uint8_t)button_file[i])
+            return 0;
+    }
+    return 1;
+}
+
+static void *play_with_user_mute(void *self, void *source, int loop, int period, int stop)
+{
+    if (button_audio_source(source) && (user_muted() || custom_track_active())) {
+        if (!logged_muted_key) {
+            mlog("N3 Mute: filtered button sound");
+            logged_muted_key = 1;
+        }
+        return NULL;
+    }
+    return native_audio_play(self, source, loop, period, stop);
+}
+
+static void install_button_mute(void)
+{
+    enum { DU_AUDIO_PLAY_SLOT = 0x58 / sizeof(uintptr_t) };
+    uintptr_t *table = dlsym(RTLD_DEFAULT, "__vmt_DuAudioDevice");
+    void *original = dlsym(RTLD_DEFAULT, "DuAudioDevice_Play");
+    mute_string_length = dlsym(RTLD_DEFAULT, "EwGetStringLength");
+    mute_string_character = dlsym(RTLD_DEFAULT, "EwGetStringChar");
+    if (!table || !original || !mute_string_length || !mute_string_character ||
+        table[DU_AUDIO_PLAY_SLOT] != (uintptr_t)original ||
+        make_page_rw(&table[DU_AUDIO_PLAY_SLOT]) != 0) {
+        mlog("N3 Mute: button sound filter unavailable");
+        return;
+    }
+    native_audio_play = (n3_audio_play_t)original;
+    table[DU_AUDIO_PLAY_SLOT] = (uintptr_t)play_with_user_mute;
+    mlog("N3 Mute: button sound filter ready");
+}
+
+static const char *mute_title(void)
+{
+    if (user_muted())
+        return menu_utf8 ? "恢复声音" : "Unmute";
+    if (!native_audio_play)
+        return menu_utf8 ? "曲目静音" : "Mute music";
+    return menu_utf8 ? "一键静音" : "Mute";
+}
+
+/* Keep the firmware's existing settings in order and put About after the
+ * added rows. Only update the array after all wrappers have been retrieved. */
+static void move_about_last(void *settings, int stock_count)
+{
+    void (*set_at)(void *, int, void *) = dlsym(RTLD_DEFAULT, "MxContainerDynamicArray__Set");
+    int (*compare)(void *, void *) = dlsym(RTLD_DEFAULT, "EwCompString");
+    void (*lock)(void *) = dlsym(RTLD_DEFAULT, "EwLockObject");
+    void (*unlock)(void *) = dlsym(RTLD_DEFAULT, "EwUnlockObject");
+    int total = *(int32_t *)((uint8_t *)settings + 0x60);
+    if (!set_at || !compare || !lock || !unlock || stock_count <= 0 || stock_count >= total || total > 128)
+        return;
+
+    void *array = (uint8_t *)settings + 0x38;
+    void *about_en = g_ew_str("About");
+    void *about_zh = menu_utf8 ? menu_text("关于") : NULL;
+    int about_index = -1;
+    void *rows[128];
+    for (int i = 0; i < total; ++i) {
+        rows[i] = g_arr_at(array, i);
+        if (!rows[i]) return;
+        if (i >= stock_count) continue;
+        void *item = *(void **)((uint8_t *)rows[i] + 0x20);
+        if (!item) continue;
+        void *caption = *(void **)((uint8_t *)item + 0x38);
+        if (caption && ((about_en && compare(caption, about_en) == 0) ||
+                        (about_zh && compare(caption, about_zh) == 0)))
+            about_index = i;
+    }
+    /* The unbound N3 menu has the five stock categories and About is last. */
+    if (about_index < 0 && stock_count == 5) about_index = stock_count - 1;
+    if (about_index < 0) {
+        mlog("N3 Settings: About row not identified");
+        return;
+    }
+
+    for (int i = about_index; i < total; ++i) lock(rows[i]);
+    for (int i = about_index; i + 1 < total; ++i) set_at(array, i, rows[i + 1]);
+    set_at(array, total - 1, rows[about_index]);
+    for (int i = about_index; i < total; ++i) unlock(rows[i]);
+    mlog("N3 Settings: About moved after custom settings");
+}
+
+/* The mute symbol lives on the UI root so it follows the user out of Settings. */
+static void *mute_badge_root, *mute_badge_timer;
+static void *mute_badge_parts[64];
+static int mute_badge_count;
+static void (*mute_badge_release)(void *, void *);
+static void (*mute_badge_unlock)(void *);
+
+static void clear_mute_badge(void)
+{
+    for (int i = 0; i < mute_badge_count; ++i) {
+        void *part = mute_badge_parts[i];
+        if (*(void **)((uint8_t *)part + 0x30) == mute_badge_root)
+            mute_badge_release(mute_badge_root, part);
+        mute_badge_unlock(part);
+    }
+    if (mute_badge_root) mute_badge_unlock(mute_badge_root);
+    mute_badge_root = NULL;
+    mute_badge_count = 0;
+}
+
+static void sync_mute_badge(void *unused)
+{
+    (void)unused;
+    if (!user_muted()) {
+        clear_mute_badge();
+        void (*reset)(void *) = dlsym(RTLD_DEFAULT, "EwResetTimer");
+        if (reset && mute_badge_timer) reset(mute_badge_timer);
+        return;
+    }
+
+    void ***handle = dlsym(RTLD_DEFAULT, "ew_handle");
+    void *root_type = dlsym(RTLD_DEFAULT, "__vmt_CoreRoot");
+    if (!handle || !*handle || !**handle || !root_type || !g_ew_cast) return;
+    void *root = g_ew_cast(**handle, root_type);
+    if (!root) return;
+    void (*raise)(void *, void *) = dlsym(RTLD_DEFAULT, "CoreGroup_RestackTop");
+    if (root == mute_badge_root && mute_badge_count) {
+        int attached = 1;
+        for (int i = 0; i < mute_badge_count; ++i)
+            if (*(void **)((uint8_t *)mute_badge_parts[i] + 0x30) != root)
+                attached = 0;
+        if (attached) {
+            if (raise)
+                for (int i = 0; i < mute_badge_count; ++i) raise(root, mute_badge_parts[i]);
+            return;
+        }
+    }
+    clear_mute_badge();
+
+    int lcd_id = 0, lcd_width = 0, lcd_height = 0;
+    void (*lcd_size)(int *, int *, int *) = dlsym(RTLD_DEFAULT, "EwBspGetLcdSize");
+    void *rect = dlsym(RTLD_DEFAULT, "__vmt_ViewsRectangle");
+    void (*add)(void *, void *, int) = dlsym(RTLD_DEFAULT, "CoreGroup_Add");
+    void (*bounds)(void *, UiBox) = dlsym(RTLD_DEFAULT, "CoreRectView_OnSetBounds");
+    void (*set_color)(void *, uint32_t) = dlsym(RTLD_DEFAULT, "ViewsRectangle_OnSetColor");
+    void (*visible)(void *, int) = dlsym(RTLD_DEFAULT, "ViewsRectangle_OnSetVisible");
+    uint32_t (*rgba)(int, int, int, int) = dlsym(RTLD_DEFAULT, "EwNewColor");
+    void (*lock)(void *) = dlsym(RTLD_DEFAULT, "EwLockObject");
+    mute_badge_release = dlsym(RTLD_DEFAULT, "CoreGroup_Remove");
+    mute_badge_unlock = dlsym(RTLD_DEFAULT, "EwUnlockObject");
+    if (!lcd_size || !rect || !add || !bounds || !set_color || !visible || !rgba ||
+        !lock || !mute_badge_release || !mute_badge_unlock || !g_ew_new_obj) return;
+    lcd_size(&lcd_id, &lcd_width, &lcd_height);
+    if (lcd_width < 320 || lcd_height < 240) return;
+
+    /* A block-rendered speaker with an X, red, 48×36 on the 1080p UI. */
+    static const char shape[][13] = {
+        ".....#......", "....##......", "...###..#..#", "######...##.",
+        "######...##.", "######..#..#", "...###......", "....##......",
+        ".....#......",
+    };
+    const int x = lcd_width - 128, y = 58, scale = 4;
+    lock(root);
+    mute_badge_root = root;
+    uint32_t color = rgba(255, 38, 50, 255);
+    for (size_t row = 0; row < sizeof(shape)/sizeof(shape[0]); ++row) {
+        for (int col = 0; shape[row][col]; ) {
+            if (shape[row][col] != '#') { ++col; continue; }
+            int left = col++;
+            while (shape[row][col] == '#') ++col;
+            void *part = g_ew_new_obj(rect, NULL);
+            if (!part) {
+                clear_mute_badge();
+                return;
+            }
+            int top = y + (int)row * scale;
+            lock(part);
+            bounds(part, (UiBox){x + left * scale, top, x + col * scale, top + scale});
+            set_color(part, color);
+            visible(part, 1);
+            add(root, part, 0);
+            mute_badge_parts[mute_badge_count++] = part;
+        }
+    }
+    mlog("N3 Mute: upper-right indicator attached");
+}
+
+static void update_mute_badge(void)
+{
+    sync_mute_badge(NULL);
+    if (!user_muted()) return;
+    void *(*create)(void (*)(void *), void *) = dlsym(RTLD_DEFAULT, "EwCreateTimer");
+    void (*start)(void *, int, int) = dlsym(RTLD_DEFAULT, "EwStartTimer");
+    if (!create || !start) return;
+    if (!mute_badge_timer) mute_badge_timer = create(sync_mute_badge, &mute_badge_count);
+    if (mute_badge_timer) start(mute_badge_timer, 100, 500);
+}
+
+
+static void toggle_user_mute(void *obj, void *sender)
+{
+    (void)obj;
+    int enabled = !user_muted();
+    int success;
+    if (enabled) {
+        int fd = open(PATH_N3_MUTE, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0644);
+        success = fd >= 0 || errno == EEXIST;
+        if (fd >= 0) close(fd);
+    } else {
+        success = unlink(PATH_N3_MUTE) == 0 || errno == ENOENT;
+    }
+    if (!success || user_muted() != enabled) {
+        screen_caption(sender, menu_utf8 ? "设置失败" : "Couldn't change mute");
+        mlog("N3 Mute: could not change state");
+        return;
+    }
+    logged_muted_key = 0;
+    screen_caption(sender, mute_title());
+    update_mute_badge();
+    mlog(enabled ? "N3 Mute: enabled" : "N3 Mute: disabled");
+}
+
 
 static void hook_define_menu(void *tree)
 {
@@ -12490,6 +12769,8 @@ static void hook_define_menu(void *tree)
         return;
     }
 
+    if (user_muted()) update_mute_badge();
+
     /* Avoid duplicate injection if DefineMenu runs twice */
     int32_t n_items = *(int32_t *)((uint8_t *)settings_menu + 0x60);
     for (int32_t j = 0; j < n_items && j < 128; j++) {
@@ -12501,7 +12782,7 @@ static void hook_define_menu(void *tree)
     }
 
     mlog(menu_utf8 ? "N3 Settings zh-CN: creating menu" : "N3 Settings: creating menu in English");
-    void *item_analog = g_add_item2(settings_menu, menu_text("Analog"), ID_ANALOG_MENU);
+    void *item_analog = g_add_item2(settings_menu, menu_text(menu_utf8 ? "模拟" : "Analog"), ID_ANALOG_MENU);
     if (!item_analog) return;
     void *sub_analog = g_add_submenu(item_analog, menu_text("Analog"), g_vmt_level3, menu_text("Analog FPV"));
     if (!sub_analog) return;
@@ -12522,18 +12803,20 @@ static void hook_define_menu(void *tree)
     mlog("Appended native Settings > Analog menu with RadioGroup submenus!");
     if (g_action4 && menu_utf8) {
         init_capture();
-        void *music = g_add_item2(settings_menu, menu_text(music_text(0)), MUSIC_MENU);
+        void *music = g_add_item2(settings_menu, menu_text(menu_utf8 ? "曲目" : "Music"), MUSIC_MENU);
         void *page = music ? g_add_submenu(music, menu_text(music_text(0)), g_vmt_level3, menu_text(music_text(0))) : NULL;
         if (page) {
             int i;
-            for (i=1; i<=5; ++i)
+            for (i=1; i<=MUSIC_ACTION_COUNT; ++i)
                 if (!g_add_item2(page, menu_text(music_text(i)), MUSIC_MENU+i)) break;
-            if (i==6) mlog("N3 Music: Settings menu ready (4 tracks + Stop)");
+            if (i==MUSIC_ACTION_COUNT+1) mlog("N3 Music: Settings menu ready (11 tracks)");
         }
         if (gui_pixels && gui_size && gui_pitch &&
             g_add_item2(settings_menu,menu_text("录屏"),ID_N3_RECORD))
             mlog("N3 Screen: Settings button ready");
+        g_add_item2(settings_menu, menu_text(mute_title()), ID_N3_MUTE);
     }
+    move_about_last(settings_menu, n_items);
 }
 
 static void *hook_menu_item_data(void *coll, int id)
@@ -12541,13 +12824,15 @@ static void *hook_menu_item_data(void *coll, int id)
     if (id == ID_N3_RECORD && g_action4 && gui_pixels && gui_size && gui_pitch)
         return g_action4(coll,menu_text(recording_screen() ? "停止录屏" : "开始录屏"),
                          ROW_ACTION,NULL,make_obj(),(void *)toggle_screen_record);
+    if (id == ID_N3_MUTE && g_action4)
+        return g_action4(coll, menu_text(mute_title()), ROW_ACTION, NULL, make_obj(), (void *)toggle_user_mute);
     if (id == MUSIC_MENU)
-        return g_submenu3(coll, menu_text(music_text(0)), ROW_SUBMENU, NULL);
-    if (id > MUSIC_MENU && id <= MUSIC_MENU+5 && g_action4)
+        return g_submenu3(coll, menu_text(menu_utf8 ? "曲目" : "Music"), ROW_SUBMENU, NULL);
+    if (id > MUSIC_MENU && id <= MUSIC_MENU+MUSIC_ACTION_COUNT && g_action4)
         return g_action4(coll, menu_text(music_text(id-MUSIC_MENU)), ROW_ACTION, NULL,
                          make_obj(), (void *)music_actions[id-MUSIC_MENU-1]);
     if (id == ID_ANALOG_MENU)
-        return g_submenu3(coll, menu_text("Analog"), ROW_SUBMENU, NULL);
+        return g_submenu3(coll, menu_text(menu_utf8 ? "模拟" : "Analog"), ROW_SUBMENU, NULL);
     if (id == ID_ANALOG_START && g_action4)
         return g_action4(coll, start_title(), ROW_ACTION, NULL, make_obj(), (void *)start_analog);
     if (id == ID_ANALOG_TEST && g_action4)
@@ -12718,5 +13003,6 @@ static void mod_n3_menu_init(void)
             g_num_trees++;
         }
     }
+    install_button_mute();
     mlog("mod_n3_menu initialized cleanly!");
 }

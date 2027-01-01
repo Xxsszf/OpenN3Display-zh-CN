@@ -16,140 +16,6 @@
 ANALOG_HOME="/data/dji/analog"
 RUN_DIR="/data/local/tmp/odji"
 
-# Session-only melody, separate from the display and its watchdog.
-chime_session_alive() {
-    read -r actual < "$RUN_DIR/disp.pid" 2>/dev/null &&
-    [ "$actual" = "$renderer" ] && kill -0 "$renderer" 2>/dev/null &&
-    [ ! -e "$RUN_DIR/disp_stop" ] && [ ! -e "$RUN_DIR/no_chime" ]
-}
-analog_chime() (
-    renderer=$1
-    case "$renderer" in ''|0|1|*[!0-9]*) exit 4 ;; esac
-    chime_session_alive || exit 32
-    [ "$(getprop ro.product.device)" = e3t_zv300 ] || exit 2
-    [ -n "$EPOCHREALTIME" ] || exit 6
-    if pidof test_buzzer >/dev/null 2>&1; then exit 5; fi
-    i=0
-    while [ ! -s "$RUN_DIR/sdr-shm.bin" ]; do
-        chime_session_alive && [ "$i" -lt 25 ] || exit 32
-        sleep 0.2
-        i=$((i+1))
-    done
-    bat="$(tail -c 1048576 /blackbox/system/system.log 2>/dev/null | grep cur_vol: | tail -n 1)"
-    case "$bat" in *soc_warning:0,*has_soc_low:0,*) ;; *) exit 33 ;; esac
-    cap=${bat##*capacity:}
-    cap=${cap%%,*}
-    case "$cap" in ''|*[!0-9]*) exit 34 ;; esac
-    [ "$cap" -ge 30 ] && [ "$cap" -le 100 ] || exit 35
-    cd /sys/class/pwm/pwmchip0/pwm1 || exit 7
-    for knob in enable period duty_cycle; do [ -w "$knob" ] || exit 36; done
-    state() {
-        read -r en < enable && read -r per < period && read -r dc < duty_cycle && read -r pol < polarity
-    }
-    idle() {
-        state && [ "$en/$per/$dc/$pol" = "0/$1/0/normal" ]
-    }
-    elapsed() {
-        stamp=$EPOCHREALTIME
-        dt=$(( (${stamp%.*} - ${origin%.*}) * 1000000 + 1${stamp#*.} - 1${origin#*.} ))
-        (( dt >= 0 && dt < 16000000 )) || exit 8
-    }
-    wait_until() {
-        elapsed
-        delta=$(( $1 - dt ))
-        if (( delta > 300 )); then
-            (( delta < 350000 )) || exit 9
-            part=$((1000000+delta))
-            read -r -t "0.${part#1}" unused
-            rc=$?
-            [ "$rc" = 142 ] || exit 10
-            elapsed
-        fi
-        lag=$((dt-$1))
-        (( lag <= 50000 && lag > -2000 )) || exit 11
-        if (( lag > worst )); then worst=$lag; fi
-    }
-    restore() {
-        trap - EXIT HUP INT TERM
-        if [ "$changed" = 1 ] && state; then
-            if [ "$per" = "$p" ] && { [ "$dc" = "$d" ] || [ "$dc" = 0 ]; }; then
-                if [ "$en" = 1 ]; then print -r -- 0 > enable; fi
-                print -r -- 0 > duty_cycle
-                print -r -- "$saved" > period
-            fi
-        fi
-        if idle "$saved"; then echo "RESTORED $en $per $dc, count=$count"; else echo "restore not confirmed"; exit 20; fi
-    }
-    play_once() {
-        set -- 0 440 64 78 78 523 64 156 156 587 138 312 312 587 130 469 469 587 64 547 547 659 64 625 625 698 138 781 781 698 130 938 938 698 64 1016 1016 784 64 1094 1094 659 138 1250 1250 659 129 1406 1406 587 64 1484 1484 523 64 1562 1562 523 70 1641 1641 587 129 1875 1875 440 64 1953 1953 523 64 2031 2031 587 139 2188 2188 587 129 2344 2344 587 64 2422 2422 659 64 2500 2500 698 138 2656 2656 698 129 2812 2812 698 65 2891 2891 784 64 2969 2969 659 138 3125 3125 659 129 3281 3281 587 64 3359 3359 523 65 3438 3438 587 276 3750 3750 440 64 3828 3828 523 64 3906 3906 587 138 4062 4062 587 130 4219 4219 587 64 4297 4297 698 64 4375 4375 784 138 4531 4531 784 130 4688 4688 784 64 4766 4766 880 64 4844 4844 932 138 5000 5000 932 129 5156 5156 880 64 5234 5234 784 64 5312 5312 880 70 5391 5391 587 64 5625 5625 587 64 5703 5703 659 64 5781 5781 698 139 5938 5938 698 129 6094 6094 698 64 6172 6172 784 64 6250 6250 880 69 6328 6328 587 64 6562 6562 587 65 6641 6641 698 64 6719 6719 659 138 6875 6875 659 129 7031 7031 698 64 7109 7109 587 65 7188 7188 659 138 7500 7500 880 64 7578 7578 1047 64 7656 7656 1175 138 7812 7812 1175 130 7969 7969 1175 64 8047 8047 1319 64 8125 8125 1397 138 8281 8281 1397 130 8438 8438 1397 64 8516 8516 1568 64 8594 8594 1319 138 8750 8750 1319 129 8906 8906 1175 64 8984 8984 1047 64 9062 9062 1047 70 9141 9141 1175 129 9375 9375 880 64 9453 9453 1047 64 9531 9531 1175 139 9688 9688 1175 129 9844 9844 1175 64 9922 9922 1319 64 10000 10000 1397 138 10156 10156 1397 129 10312 10312 1397 65 10391 10391 1568 64 10469 10469 1319 138 10625 10625 1319 129 10781 10781 1175 64 10859 10859 1047 65 10938 10938 1175 276 11250 11250 880 64 11328 11328 1047 64 11406 11406 1175 138 11562 11562 1175 130 11719 11719 1175 64 11797 11797 1397 64 11875 11875 1568 138 12031 12031 1568 130 12188 12188 1568 64 12266 12266 1760 64 12344 12344 1865 138 12500 12500 1865 129 12656 12656 1760 64 12734 12734 1568 64 12812 12812 1760 70 12891 12891 1175 64 13125 13125 1175 64 13203 13203 1319 64 13281 13281 1397 139 13438 13438 1397 129 13594 13594 1397 64 13672 13672 1568 64 13750 13750 1760 69 13828 13828 1175 64 14062 14062 1175 65 14141 14141 1397 64 14219 14219 1319 138 14375 14375 1319 129 14531 14531 1175 64 14609 14609 1109 65 14688 14688 1175 138 14844 14844 1175 150 15000
-        [ $# -eq 500 ] || exit 12
-        state || exit 30
-        saved=$per
-        case "$saved" in ''|*[!0-9]*) exit 31 ;; esac
-        echo "N3 chime: initial period=$per enable=$en duty=$dc"
-        idle "$saved" || { echo "not idle"; exit 13; }
-        changed=0
-        count=0
-        worst=0
-        resets=0
-        p=$saved
-        d=0
-        trap 'restore' EXIT
-        trap 'exit 14' HUP INT TERM
-        origin=$EPOCHREALTIME
-        while (( $# >= 4 )); do
-            start_us=$(( $1 * 1000 ))
-            hz=$2
-            end_us=$((start_us + $3 * 1000))
-            done_us=$(( $4 * 1000 ))
-            shift 4
-            wait_until "$start_us"
-            if ! chime_session_alive; then
-                echo "session ended"
-                exit 32
-            fi
-            idle "$p" || { echo "other owner, stop"; changed=0; exit 15; }
-            p=$((1000000000 / hz))
-            d=$((p / 10))
-            # A fresh, disabled channel may not have a period yet. Its first
-            # note sets it. Only restore a positive period, never write zero.
-            print -r -- "$p" > period || exit 16
-            changed=1
-            if [ "$saved" = 0 ]; then saved=366300; fi
-            print -r -- "$d" > duty_cycle || exit 17
-            print -r -- 1 > enable || exit 18
-            state && [ "$en/$per/$dc" = "1/$p/$d" ] || exit 19
-            if [ "$count" = 0 ]; then echo "N3 chime: first tone $EPOCHREALTIME"; fi
-            wait_until "$end_us"
-            state || exit 21
-            if [ "$en/$per/$dc" != "1/$p/$d" ]; then
-                echo "Output changed at $count: $en/$per/$dc expected 1/$p/$d"
-                # Only tolerate one silent reset at our own period during UI startup.
-                # A new tone or period belongs to another user of the channel.
-                [ "$resets" = 0 ] && [ "$per" = "$p" ] && [ "$pol" = normal ] || exit 21
-                case "$en/$dc" in 0/0|0/"$d"|1/0) resets=1 ;; *) exit 21 ;; esac
-            fi
-            if [ "$en" = 1 ]; then print -r -- 0 > enable || exit 22; fi
-            if [ "$dc" != 0 ]; then print -r -- 0 > duty_cycle || exit 23; fi
-            count=$((count+1))
-        done
-        wait_until "$done_us"
-        echo "PLAYBACK_END notes=$count elapsed_us=$dt max_late_us=$worst"
-        exit 0
-    }
-    sleep 17 | (play_once)
-    exit "$?"
-)
-if [ "$1" = --session-chime ]; then
-    analog_chime "$2"
-    rc=$?
-    echo "Analog melody exit=$rc"
-    exit "$rc"
-fi
-launch_session_chime() {
-    nohup /system/bin/sh "$ANALOG_HOME/n3_analog_launcher.sh" --session-chime "$1" </dev/null >"$RUN_DIR/analog_chime.log" 2>&1 &
-}
-# End session melody
 mkdir -p "$RUN_DIR" 2>/dev/null
 
 # In u:r:su:s0 (PC App / ADB shell), execute from /data/dji/analog (su is denied execute_no_trans on vendor_file).
@@ -1433,7 +1299,6 @@ case "$cmd" in
             "$DISP_BIN" --shm "$RUN_DIR/sdr-shm.bin" --band "$BAND" --ch "$CH" --duration "$DUR" >>"$RUN_DIR/analog_disp.log" 2>&1 &
             live_pid=$!
             echo "$live_pid" > "$DISP_PID"
-            launch_session_chime "$live_pid"
             wait "$live_pid"
             trap - INT TERM HUP
             do_stop
@@ -1472,7 +1337,6 @@ case "$cmd" in
                     exit 1
                 fi
                 trap - INT TERM HUP
-                if read -r live_pid < "$DISP_PID"; then launch_session_chime "$live_pid"; fi
                 echo "ANALOG_STARTED band=$BAND ch=$CH freq=$FREQ"
             else
                 echo "ERROR: Analog renderer failed to start:"
@@ -1508,7 +1372,6 @@ case "$cmd" in
         "$DISP_BIN" --shm "$RUN_DIR/sdr-shm.bin" --band "$BAND" --ch "$CH" >>"$RUN_DIR/analog_disp.log" 2>&1 &
         live_pid=$!
         echo "$live_pid" > "$DISP_PID"
-        launch_session_chime "$live_pid"
         wait_renderer "$live_pid"
         trap - INT TERM HUP
         do_recover --no-ui || exit 1
