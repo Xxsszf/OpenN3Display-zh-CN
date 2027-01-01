@@ -12566,16 +12566,14 @@ static const char *mute_title(void)
 static void move_about_last(void *settings, int stock_count)
 {
     void (*set_at)(void *, int, void *) = dlsym(RTLD_DEFAULT, "MxContainerDynamicArray__Set");
-    int (*compare)(void *, void *) = dlsym(RTLD_DEFAULT, "EwCompString");
     void (*lock)(void *) = dlsym(RTLD_DEFAULT, "EwLockObject");
     void (*unlock)(void *) = dlsym(RTLD_DEFAULT, "EwUnlockObject");
     int total = *(int32_t *)((uint8_t *)settings + 0x60);
-    if (!set_at || !compare || !lock || !unlock || stock_count <= 0 || stock_count >= total || total > 128)
+    if (!set_at || !lock || !unlock || stock_count <= 0 || stock_count >= total || total > 128)
         return;
 
     void *array = (uint8_t *)settings + 0x38;
-    void *about_en = g_ew_str("About");
-    void *about_zh = menu_utf8 ? menu_text("关于") : NULL;
+    enum { STOCK_ABOUT_ID = 7 }; /* N3 01.00.0900 */
     int about_index = -1;
     void *rows[128];
     for (int i = 0; i < total; ++i) {
@@ -12584,13 +12582,8 @@ static void move_about_last(void *settings, int stock_count)
         if (i >= stock_count) continue;
         void *item = *(void **)((uint8_t *)rows[i] + 0x20);
         if (!item) continue;
-        void *caption = *(void **)((uint8_t *)item + 0x38);
-        if (caption && ((about_en && compare(caption, about_en) == 0) ||
-                        (about_zh && compare(caption, about_zh) == 0)))
-            about_index = i;
+        if (*(int32_t *)((uint8_t *)item + 0x40) == STOCK_ABOUT_ID) about_index = i;
     }
-    /* The unbound N3 menu has the five stock categories and About is last. */
-    if (about_index < 0 && stock_count == 5) about_index = stock_count - 1;
     if (about_index < 0) {
         mlog("N3 Settings: About row not identified");
         return;
